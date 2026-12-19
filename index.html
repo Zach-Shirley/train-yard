@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Train Yard</title>
+<meta name="description" content="Shunt coloured cars between sidings to make up the requested train in as few moves as possible." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='8' y='30' width='84' height='44' rx='10' fill='%23e0663a'/><circle cx='30' cy='80' r='10' fill='%23222'/><circle cx='70' cy='80' r='10' fill='%23222'/></svg>" />
+<link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <button class="icon" id="menuBtn" aria-label="Levels">☰</button>
+    <div class="title"><b>Train Yard</b><span id="levelName">Level 1</span></div>
+    <button class="icon" id="muteBtn" aria-label="Mute">🔊</button>
+  </header>
+  <section class="order">
+    <div class="order-label">Requested train <span class="muted">(buffer stop first)</span></div>
+    <div class="order-cars" id="target"></div>
+  </section>
+  <section class="stats">
+    <span>Moves <b id="moves">0</b></span>
+    <span>Par <b id="par">0</b></span>
+    <span>Engine hauls <b id="haul">3</b></span>
+    <span class="stars" id="liveStars">★★★</span>
+  </section>
+  <main class="yard" id="yard" aria-label="Yard"></main>
+  <p class="tip" id="tip"></p>
+  <footer class="controls">
+    <button class="btn" id="undoBtn">↶ Undo</button>
+    <button class="btn" id="resetBtn">↺ Restart</button>
+    <button class="btn" id="hintBtn">Hint</button>
+  </footer>
+</div>
+
+<div class="modal" id="winModal" hidden>
+  <div class="card">
+    <div class="big-stars" id="winStars">★★★</div>
+    <h2 id="winTitle">Train made up!</h2>
+    <p id="winText"></p>
+    <div class="row">
+      <button class="btn ghost" id="replayBtn">Replay</button>
+      <button class="btn primary" id="nextBtn">Next level</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="menuModal" hidden>
+  <div class="card wide">
+    <div class="row between"><h2>Levels</h2><button class="icon" id="closeMenu" aria-label="Close">✕</button></div>
+    <p class="muted small">Stars: ★★★ at par, ★★ within 2 moves of par, ★ for any solution. Every par is the exact minimum, proven by a solver.</p>
+    <div class="grid" id="levelGrid"></div>
+    <details class="how">
+      <summary>How to play</summary>
+      <ul>
+        <li>Each siding is a dead end: cars leave and arrive at its open (right) end.</li>
+        <li>Tap a car: the engine couples it and every car between it and the open end, up to the number it can haul.</li>
+        <li>Tap another siding to push the group in. Coupled cars keep their order.</li>
+        <li>Make the departure track match the requested train exactly. The other sidings can hold anything.</li>
+        <li>Keys: Z undo, R restart, H hint, Esc let go.</li>
+      </ul>
+    </details>
+  </div>
+</div>
+<script src="./solver.js"></script>
+<script src="./levels.js"></script>
+<script src="./game.js"></script>
+</body>
+</html>
