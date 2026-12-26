@@ -8,10 +8,13 @@
   const $ = (id) => document.getElementById(id);
 
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-  const store = Object.assign({ level: 0, best: {}, muted: false, play: null }, load());
+  const store = Object.assign({ level: 0, best: {}, muted: false, plays: {} }, load());
+  // Older saves kept one level in progress, in `play`; now each level keeps its own.
+  if (store.play) store.plays[store.play.level] = { state: store.play.state, history: store.play.history };
+  delete store.play;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* private mode: progress won't persist */ } };
 
-  let lv, state, history, sel = null, won = false;
+  let lv, state, history, sel = null, won = false, winTimer = 0;
 
   // Sound: tiny synthesized effects, nothing to download.
   let ac = null;
@@ -46,9 +49,10 @@
   }
 
   function start(i, resume) {
+    clearTimeout(winTimer); $('winModal').hidden = true;
     store.level = i;
     lv = LEVELS[i];
-    const saved = resume && store.play && store.play.level === i ? store.play : null;
+    const saved = resume ? store.plays[i] : null;
     state = saved ? saved.state.slice() : lv.start.slice();
     history = saved ? saved.history.map((s) => s.slice()) : [];
     sel = null; won = false;
@@ -59,7 +63,11 @@
     render();
     persist();
   }
-  function persist() { store.play = { level: store.level, state, history }; save(); }
+  function persist() {
+    if (history.length) store.plays[store.level] = { state, history };
+    else delete store.plays[store.level];
+    save();
+  }
 
   function tip(text, warn) {
     const t = $('tip');
@@ -146,8 +154,8 @@
     const n = history.length, stars = starsFor(n, lv.par);
     const prev = store.best[store.level];
     if (prev === undefined || n < prev) store.best[store.level] = n;
-    store.play = null; save();
-    setTimeout(() => {
+    delete store.plays[store.level]; save();
+    winTimer = setTimeout(() => {
       sfxWin();
       $('winStars').innerHTML = starText(stars);
       $('winTitle').textContent = stars === 3 ? 'Perfect shunting!' : 'Train made up!';
@@ -198,13 +206,15 @@
   $('nextBtn').onclick = () => {
     $('winModal').hidden = true;
     if (store.level >= LEVELS.length - 1) menu();
-    else start(store.level + 1, false);
+    else start(store.level + 1, true);
   };
   const muteLabel = () => { $('muteBtn').textContent = store.muted ? '🔇' : '🔊'; $('muteBtn').setAttribute('aria-label', store.muted ? 'Unmute' : 'Mute'); };
   $('muteBtn').onclick = () => { store.muted = !store.muted; save(); muteLabel(); };
   document.addEventListener('keydown', (e) => {
     if (!$('winModal').hidden || !$('menuModal').hidden) { if (e.key === 'Escape') $('menuModal').hidden = true; return; }
     const k = e.key.toLowerCase();
+    // Leave browser shortcuts such as Ctrl+R alone; Ctrl+Z still undoes.
+    if (e.altKey || ((e.ctrlKey || e.metaKey) && k !== 'z')) return;
     if (k === 'z') undo(); else if (k === 'r') reset(); else if (k === 'h') hint(); else if (k === 'escape') { sel = null; tip(); render(); }
   });
   muteLabel();

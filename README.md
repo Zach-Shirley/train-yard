@@ -15,7 +15,7 @@ A shunting puzzle. Move coloured train cars between dead-end sidings to make up 
 - Stars: ★★★ at par, ★★ within two moves of par, ★ for any solution. Hint shows the next move of an optimal solution from where you are.
 - Keys: Z undo, R restart, H hint, Esc let go.
 
-Progress, including a level in progress, is saved in your browser.
+Progress, including every level you're partway through, is saved in your browser.
 
 ## How it's built
 
@@ -24,6 +24,7 @@ Plain HTML, CSS and JavaScript, with no build step and relative paths only.
 - `solver.js` holds the rules (moves, capacity, haul limit) and a breadth-first solver.
 - `tools/gen.js` makes the levels. It scrambles random solved yards backwards, keeps those whose exact par falls in each stage's band, and writes `levels.js`. It's seeded, so it's repeatable.
 - `tools/test.js` proves every level. It replays the stored solution, checks it's legal and exactly par long, and confirms by a fresh search that nothing shorter exists. Run it with `node tools/test.js`.
+- `tools/game-test.js` plays `game.js` against a stand-in page to check saves, keyboard shortcuts and the win card. Run it with `node tools/game-test.js`.
 
 ## Verification
 
