@@ -14,6 +14,18 @@
   delete store.play;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* private mode: progress won't persist */ } };
 
+  // One kind of wagon for each colour, so they differ in shape as well. Drawn on a 100 x 62 box, wheels on the rail at y = 60.
+  const BODY = {
+    R: '<rect x="5" y="9" width="90" height="39" rx="4"/><path class="hi" d="M3 9h94l-5-6H8z"/><path class="ln" d="M36 9v39M64 9v39M18 9v39M82 9v39"/>',
+    B: '<rect x="4" y="10" width="92" height="36" rx="18"/><path class="hi" d="M41 4h18v7H41zM16 17h68v5H16z"/><path class="ln" d="M28 10v36M72 10v36"/>',
+    G: '<path d="M4 8h92l-12 40H16z"/><path class="hi" d="M2 5h96v7H2z"/><path class="ln" d="M30 12l5 36M70 12l-5 36"/>',
+    Y: '<rect x="4" y="38" width="92" height="10" rx="2"/><rect x="10" y="5" width="80" height="33" rx="3"/><path class="hi" d="M10 5h80v5H10z"/><path class="ln" d="M22 10v28M78 10v28"/>',
+  };
+  const WHEELS = '<path class="iron" d="M-4 45h108v5H-4z"/>' + [18, 34, 66, 82].map((x) => `<circle class="wheel" cx="${x}" cy="53" r="7.5"/><circle class="hub" cx="${x}" cy="53" r="2.5"/>`).join('');
+  const wagon = (c) => `<svg viewBox="0 0 100 62" aria-hidden="true">${WHEELS}<g class="body">${BODY[c] || BODY.R}</g><circle class="badge" cx="50" cy="28" r="13"/></svg><i>${COLORS[c][1]}</i>`;
+  const ENGINE = `<svg viewBox="0 0 100 62" aria-hidden="true">${WHEELS}<path class="eng" d="M6 46V24h40V5h36v19h12v22z"/><path class="eng-hi" d="M42 2h44v6H42zM6 24h40v5H6z"/><rect class="glass" x="52" y="12" width="20" height="12" rx="2"/><path class="stripe" d="M6 37h88v5H6z"/><rect class="iron" x="14" y="13" width="9" height="11" rx="2"/><circle class="light" cx="91" cy="30" r="3.5"/></svg>`;
+
+  let engineAt = 0;   // the siding the engine is standing at
   let lv, state, history, sel = null, won = false, winTimer = 0;
 
   // Sound: tiny synthesized effects, nothing to download.
@@ -39,11 +51,11 @@
   const place = (i) => (i === 0 ? 'Departure' : 'Siding ' + i);
 
   function carEl(c, extra) {
-    const [col, sym] = COLORS[c];
+    const [col] = COLORS[c];
     const b = document.createElement('button');
     b.className = 'car ' + (extra || '');
     b.style.setProperty('--c', col);
-    b.textContent = sym;
+    b.innerHTML = wagon(c);
     b.setAttribute('aria-label', NAMES[c] + ' car');
     return b;
   }
@@ -55,7 +67,7 @@
     const saved = resume ? store.plays[i] : null;
     state = saved ? saved.state.slice() : lv.start.slice();
     history = saved ? saved.history.map((s) => s.slice()) : [];
-    sel = null; won = false;
+    sel = null; won = false; engineAt = 0;
     $('levelName').textContent = `Level ${i + 1} of ${LEVELS.length}`;
     $('par').textContent = lv.par;
     $('haul').textContent = lv.haul;
@@ -73,10 +85,10 @@
     const t = $('tip');
     t.className = 'tip' + (warn ? ' warn' : '');
     t.textContent = text || (sel
-      ? `Coupled ${sel.k} car${sel.k > 1 ? 's' : ''}. Tap a green siding to shunt them, or tap them again to let go.`
+      ? `Hooked ${sel.k} car${sel.k > 1 ? 's' : ''}. Tap a green track to push ${sel.k > 1 ? 'them' : 'it'} in, or tap again to let go.`
       : store.level === 0 && !history.length
-        ? 'Tap a car to couple it and everything between it and the open end, then tap another siding to shunt them there.'
-        : 'Make the departure track match the requested train.');
+        ? 'Tap a car to hook it to the engine, then tap the track you want it on.'
+        : 'Fill the Departure track to match the train at the top.');
   }
 
   function render(arrive) {
@@ -104,12 +116,50 @@
         b.addEventListener('click', (e) => { e.stopPropagation(); tapCar(si, ci); });
         row.appendChild(b);
       });
-      for (let k = cars.length; k < lv.cap[si]; k++) { const s = document.createElement('span'); s.className = 'slot'; row.appendChild(s); }
+      for (let k = cars.length; k < lv.cap[si]; k++) {
+        const s = document.createElement('span'); s.className = 'slot';
+        // the departure track shows faintly which car belongs in each gap
+        if (si === 0 && lv.target[k]) { s.className = 'slot want'; s.style.setProperty('--c', COLORS[lv.target[k]][0]); s.innerHTML = wagon(lv.target[k]); }
+        row.appendChild(s);
+      }
+      if (cars.length === lv.cap[si]) row.className += ' packed';
+      if ((sel ? sel.from : engineAt) === si) { const e = document.createElement('span'); e.className = 'engine' + (sel ? ' hooked' : ''); e.innerHTML = ENGINE; e.style.setProperty('--at', cars.length); row.appendChild(e); }
       row.addEventListener('click', () => tapSiding(si));
       yard.appendChild(row);
     });
+    fit();
+    if (arrive) shunt(arrive);
     $('undoBtn').disabled = !history.length;
     $('resetBtn').disabled = !history.length;
+  }
+
+  // Cars are as big as the yard allows: every track fits side to side, and all of them fit top to bottom.
+  function fit() {
+    const y = $('yard'), long = Math.max(...lv.cap);
+    if (!y.clientWidth) return;
+    y.style.setProperty('--long', long); $('target').style.setProperty('--long', long);
+    // On a narrow phone the engine doesn't get a space of its own, so the cars can be bigger.
+    const small = y.clientWidth < 520, wide = small ? (y.clientWidth - 32) / long : (y.clientWidth - 52) / (long + 1.1), tall = (y.clientHeight - 24) / state.length;
+    const w = Math.floor(Math.max(30, Math.min(150, wide - 4, (tall - 24) / 0.62)));
+    document.documentElement.style.setProperty('--w', w + 'px');
+  }
+
+  // The engine pulls the cars out to the right, then pushes them in on the other track. Only a picture: the move is already made.
+  function shunt({ from, to, k, cars }) {
+    const rows = $('yard').children, out = rows[from], into = rows[to];
+    if (!out || !out.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const w = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--w')) + 4;
+    const ghost = document.createElement('span'); ghost.className = 'leaving';
+    [...cars].forEach((c) => ghost.appendChild(carEl(c)));
+    const e = document.createElement('span'); e.className = 'engine hooked'; e.innerHTML = ENGINE; ghost.appendChild(e);
+    ghost.style.setProperty('--at', state[from].length);
+    out.appendChild(ghost);
+    const gone = out.clientWidth - state[from].length * w, half = 300;
+    ghost.animate([{ transform: 'none' }, { transform: `translateX(${gone}px)` }], { duration: half, easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'forwards' }).onfinish = () => ghost.remove();
+    const far = into.clientWidth - (state[to].length - k) * w;
+    // only the pictures move: a car can be tapped where it will stand straight away
+    const moving = [...into.querySelectorAll('.arrive > *, .engine > *')];
+    moving.forEach((m) => m.animate([{ transform: `translateX(${far}px)` }, { transform: 'none' }], { duration: half + 60, delay: half - 40, easing: 'cubic-bezier(.2,.5,.4,1)', fill: 'backwards' }));
   }
 
   function tapCar(si, ci) {
@@ -121,7 +171,7 @@
     let warned = false;
     if (k > lv.haul) { k = lv.haul; warned = true; }
     sel = { from: si, k };
-    if (warned) tip(`The engine hauls ${lv.haul} at most, so it coupled the ${lv.haul} nearest the open end.`, true);
+    if (warned) tip(`The engine can only pull ${lv.haul}, so it hooked the ${lv.haul} at the open end.`, true);
     else tip();
     render();
   }
@@ -144,7 +194,8 @@
     sel = null;
     sfxMove();
     tip();
-    render({ to: si, k: m[2] });
+    engineAt = si;
+    render({ from: m[0], to: si, k: m[2], cars: state[si].slice(-m[2]) });
     persist();
     if (state[0] === lv.target) win();
   }
@@ -166,7 +217,7 @@
       $('nextBtn').textContent = last ? 'All levels' : 'Next level';
       $('winModal').hidden = false;
       $('nextBtn').focus();
-    }, 350);
+    }, 900);
   }
 
   function undo() { if (!history.length || won) return; state = history.pop(); sel = null; tip(); render(); persist(); }
@@ -217,6 +268,7 @@
     if (e.altKey || ((e.ctrlKey || e.metaKey) && k !== 'z')) return;
     if (k === 'z') undo(); else if (k === 'r') reset(); else if (k === 'h') hint(); else if (k === 'escape') { sel = null; tip(); render(); }
   });
+  if (window.addEventListener) addEventListener('resize', fit);
   muteLabel();
   start(Math.min(store.level || 0, LEVELS.length - 1), true);
 })();

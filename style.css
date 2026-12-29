@@ -4,47 +4,54 @@ html, body { margin: 0; min-height: 100%; background: radial-gradient(900px 600p
 button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button:disabled { opacity: .45; cursor: default; }
 .muted { color: var(--muted); } .small { font-size: 12.5px; }
-#app { max-width: 640px; margin: 0 auto; padding: 10px 12px calc(14px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; min-height: 100dvh; }
+#app { max-width: 1240px; height: 100dvh; margin: 0 auto; padding: 10px 12px calc(14px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; min-height: 400px; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .title { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
 .title b { font-size: 19px; letter-spacing: .02em; } .title span { color: var(--muted); font-size: 13px; }
 .icon { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); font-size: 18px; }
-.order { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
-.order-label { font-size: 12.5px; font-weight: 700; margin-bottom: 8px; }
-.order-cars { display: flex; gap: 6px; flex-wrap: wrap; }
-.stats { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
-.stats b { color: var(--text); }
-.stars { color: var(--gold); letter-spacing: 2px; }
-.yard { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 18px 54px 14px 10px; border-radius: 16px; background: linear-gradient(#211b17, #1a1512); border: 1px solid var(--line); }
-/* The main line runs down the right side; every siding joins it through a switch. */
-.yard::after { content: ''; position: absolute; right: 26px; top: 14px; bottom: 14px; width: 6px; border-radius: 3px; background: repeating-linear-gradient(#5a4c42 0 6px, #3d332c 6px 12px); }
-.siding { position: relative; display: flex; align-items: center; gap: 6px; min-height: 58px; padding: 8px 8px 8px 36px; border-radius: 12px; border: 1px solid transparent; cursor: pointer; transition: background .15s, border-color .15s; }
-.siding::before { content: ''; position: absolute; left: 30px; right: -40px; top: 50%; height: 4px; margin-top: 14px; background: var(--rail); border-radius: 2px; }
-.siding .stop { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); width: 18px; height: 30px; border-radius: 4px; background: repeating-linear-gradient(45deg, #d94c2f 0 5px, #f3ebe2 5px 10px); }
-.siding .name { position: absolute; left: 36px; top: -10px; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.siding .lamp { position: absolute; right: -36px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; border-radius: 50%; background: #3d332c; border: 2px solid #5a4c42; z-index: 1; }
-.siding.departure { background: rgba(242, 193, 78, .07); border-color: rgba(242, 193, 78, .35); }
+.order { display: flex; align-items: center; gap: 12px; padding: 0 4px; }
+.order-label { font-size: 15px; font-weight: 700; flex: none; max-width: 90px; line-height: 1.2; color: var(--gold); }
+.order-cars { --w: min(84px, calc((100vw - 140px) / var(--long, 4) - 4px)); display: flex; gap: 4px; flex: none; }
+.stats { display: flex; justify-content: center; align-items: center; gap: 6px 26px; font-size: 14px; color: var(--muted); flex-wrap: wrap; }
+.stats b { color: var(--text); font-size: 16px; }
+.stars { color: var(--gold); letter-spacing: 2px; font-size: 16px; }
+/* The yard fills what is left of the screen. Tracks run off to the right, where the engine comes and goes. */
+.yard { position: relative; flex: 1 1 0; min-height: calc(var(--rows, 3) * 62px); display: flex; flex-direction: column; padding: 12px 0; border-radius: 18px; overflow: hidden; border: 1px solid var(--line);
+  background: radial-gradient(circle at 20% 30%, #3b322a 0 1.5px, transparent 2px) 0 0 / 22px 19px, radial-gradient(circle at 70% 60%, #463b32 0 1.2px, transparent 2px) 0 0 / 17px 23px, linear-gradient(#2a231e, #201a16); }
+.siding { position: relative; flex: 1 1 0; min-height: 0; display: flex; align-items: flex-end; gap: 4px; padding: 0 0 13px var(--in, 40px); cursor: pointer; overflow: hidden; transition: background .15s; }
+/* sleepers and rail */
+.siding::before { content: ''; position: absolute; left: 26px; right: 0; bottom: 4px; height: 11px; background: linear-gradient(#b9aa9b 0 3px, transparent 3px), repeating-linear-gradient(90deg, #5a4636 0 10px, transparent 10px 24px); }
+.siding .stop { position: absolute; left: 12px; bottom: 7px; width: 18px; height: calc(var(--w) * .42); border-radius: 4px; background: repeating-linear-gradient(45deg, #d94c2f 0 6px, #f3ebe2 6px 12px); box-shadow: 0 3px 0 #0006; }
+.siding .name { position: absolute; left: 40px; top: 2px; font-size: 12px; font-weight: 700; color: var(--muted); pointer-events: none; }
+.siding .lamp { position: absolute; right: 12px; top: 6px; width: 13px; height: 13px; border-radius: 50%; background: #3d332c; border: 2px solid #5a4c42; }
+.siding.departure { background: linear-gradient(90deg, rgba(242, 193, 78, .2), rgba(242, 193, 78, .06)); }
 .siding.departure .name { color: var(--gold); }
 .siding.source .lamp { background: var(--accent); border-color: #ffb08f; box-shadow: 0 0 10px var(--accent); }
-.siding.dest { background: rgba(111, 208, 140, .08); border-color: rgba(111, 208, 140, .45); }
-.siding.dest .lamp { background: var(--good); border-color: #c4f5d2; }
-.siding.full { opacity: .55; }
-.slot, .car { width: 46px; height: 40px; flex: none; position: relative; z-index: 1; }
-.slot { border: 1px dashed #4a3e36; border-radius: 8px; }
-.car { border-radius: 8px; border: none; padding: 0; display: grid; place-items: center; font-size: 16px; color: rgba(0, 0, 0, .6); background: var(--c); box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .25), inset 0 2px 0 rgba(255, 255, 255, .35); transition: transform .12s; }
-.car::before, .car::after { content: ''; position: absolute; bottom: -5px; width: 10px; height: 10px; border-radius: 50%; background: #1b1714; border: 2px solid #5a4c42; }
-.car::before { left: 6px; } .car::after { right: 6px; }
-.car.sel { transform: translateY(-6px); outline: 3px solid #fff; outline-offset: 1px; }
-.car.arrive { animation: arrive .28s ease-out; }
-@keyframes arrive { from { transform: translateX(26px); opacity: .3; } }
-.order .car { width: 34px; height: 30px; font-size: 13px; cursor: default; }
-.order .car::before, .order .car::after { width: 7px; height: 7px; bottom: -4px; }
-.order .car.ok { outline: 2px solid var(--good); outline-offset: 1px; }
+.siding.dest { background: rgba(111, 208, 140, .2); box-shadow: inset 0 0 0 2px rgba(111, 208, 140, .7); }
+.siding.dest .lamp { background: var(--good); border-color: #c4f5d2; box-shadow: 0 0 10px var(--good); }
+.siding.full { opacity: .5; }
+.slot, .car, .engine { width: var(--w); height: calc(var(--w) * .62); flex: none; position: relative; z-index: 1; display: block; padding: 0; border: 0; background: none; }
+.slot { opacity: .5; } .slot:not(.want)::after { content: ''; position: absolute; inset: 12% 6% 14%; border: 2px dashed #6b5b4e; border-radius: 8px; }
+.slot.want { opacity: .22; filter: saturate(.7); }
+.car svg, .slot svg, .engine svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.car i, .slot i { position: absolute; left: 0; right: 0; top: calc(45.2% - .5em); text-align: center; font-style: normal; font-size: calc(var(--w) * .17); line-height: 1; color: rgba(0, 0, 0, .72); }
+.body { fill: var(--c); } .body .hi { fill: #fff; opacity: .38; } .body .ln { fill: none; stroke: #000; stroke-opacity: .25; stroke-width: 2.5; }
+.badge { fill: #fff; opacity: .6; } .iron { fill: #2b2622; } .wheel { fill: #171311; stroke: #8b7d70; stroke-width: 2.5; } .hub { fill: #b9aa9b; }
+.eng { fill: #c23b2a; } .eng-hi { fill: #ef7a58; } .glass { fill: #cfeaff; } .stripe { fill: #ffd76a; } .light { fill: #fff3b0; }
+.car { transition: transform .12s; }
+.car:hover svg { filter: brightness(1.12); }
+.car.sel { transform: translateY(-5px); filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 7px #fff9); }
+.car:focus-visible { outline: 3px solid #fff; outline-offset: 1px; border-radius: 8px; }
+.engine, .leaving { position: absolute; bottom: 13px; left: calc(var(--in, 40px) + var(--at) * (var(--w) + 4px)); pointer-events: none; z-index: 2; }
+.siding > .engine:not(.hooked) { left: auto; right: 34px; }
+.leaving { display: flex; gap: 4px; } .leaving .engine { position: relative; left: 0; bottom: 0; }
+.order .car { cursor: default; } .order .car:hover svg { filter: none; }
+.order .car.ok::after { content: '✓'; position: absolute; right: -2px; top: -7px; width: 18px; height: 18px; border-radius: 50%; background: var(--good); color: #10301b; font: 800 12px/18px system-ui; text-align: center; }
 .shake { animation: shake .3s; }
 @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
-.tip { margin: 0; text-align: center; color: var(--muted); font-size: 13px; min-height: 2.8em; }
+.tip { margin: 0; text-align: center; color: var(--text); font-size: 15px; min-height: 1.4em; }
 .tip.warn { color: #ff9b7a; }
-.controls { display: flex; gap: 8px; margin-top: auto; }
+.controls { display: flex; gap: 8px; width: 100%; max-width: 640px; margin: 0 auto; }
 .btn { flex: 1; min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); font-weight: 700; }
 .btn.primary { background: linear-gradient(#ea7a4f, #c8532a); border-color: #ff9d78; }
 .btn.ghost { background: transparent; }
@@ -62,8 +69,17 @@ button:disabled { opacity: .45; cursor: default; }
 .cell b { font-size: 17px; } .cell span { color: var(--gold); font-size: 12px; letter-spacing: 1px; }
 .cell.current { border-color: var(--accent); }
 .how { color: var(--muted); font-size: 13.5px; } .how summary { color: var(--text); font-weight: 700; cursor: pointer; }
-@media (max-width: 400px) {
-  .yard { padding-right: 44px; gap: 12px; } .yard::after { right: 19px; }
-  .siding { padding-left: 32px; gap: 4px; } .siding .lamp { right: -30px; } .siding::before { left: 26px; right: -34px; }
-  .slot, .car { width: 40px; height: 36px; }
+@media (max-width: 640px) {
+  .tip { min-height: 2.8em; } .stats { gap: 4px 16px; }
+  .order { flex-direction: column; gap: 8px; padding: 4px 0 2px; } .order-label { max-width: none; } .order-cars { --w: min(84px, calc((100vw - 24px) / var(--long, 4) - 5px)); }
+  .yard { --in: 26px; justify-content: center; gap: 8px; } .siding { max-height: 150px; border-radius: 10px; } .siding::before { left: 16px; } .siding .stop { left: 5px; width: 14px; } .siding .name { left: 10px; }
+  .siding > .engine:not(.hooked) { right: 6px; } .packed > .engine:not(.hooked) { display: none; }
+}
+/* sideways phones: everything on one screen, with the controls beside the train to make */
+@media (max-height: 520px) {
+  #app { display: grid; grid-template-columns: 1fr 250px; grid-template-rows: auto 1fr auto auto auto; gap: 5px 12px; padding: 6px 12px; min-height: 0; }
+  .yard { grid-column: 1; grid-row: 1 / 6; min-height: 0; padding: 4px 0; } .top, .order, .stats, .tip, .controls { grid-column: 2; }
+  .top { grid-row: 1; } .order { grid-row: 2; flex-direction: column; justify-content: center; gap: 6px; } .order-label { max-width: none; } .order-cars { --w: calc(250px / var(--long, 4) - 5px); }
+  .stats { grid-row: 3; font-size: 12px; gap: 2px 10px; } .tip { grid-row: 4; font-size: 13px; min-height: 2.8em; } .controls { grid-row: 5; } .btn { min-height: 42px; font-size: 13px; }
+  .siding { padding-bottom: 9px; } .engine, .leaving { bottom: 9px; } .siding::before { bottom: 0; }
 }
