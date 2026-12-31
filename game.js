@@ -120,7 +120,7 @@
     state.forEach((cars, si) => {
       const row = document.createElement('div');
       const canDest = sel && sel.from !== si && legal(state, lv, [sel.from, si, sel.k]);
-      row.className = 'siding' + (si === 0 ? ' departure' : '') + (sel && sel.from === si ? ' source' : '') + (canDest ? ' dest' : '') + (sel && !canDest && sel.from !== si ? ' full' : '');
+      row.className = 'siding' + (si === 0 ? ' departure' : '') + (sel && sel.from === si ? ' source' : '') + (canDest ? ' dest' : '') + (sel && !canDest && sel.from !== si ? ' full' : '') + (canDest && sel.hint === si ? ' go' : '') + (canDest && sel.hint !== undefined && sel.hint !== si ? ' other' : '');
       row.innerHTML = `<span class="stop"></span><span class="name">${place(si)}</span><span class="lamp"></span>`;
       [...cars].forEach((c, ci) => {
         const inSel = sel && sel.from === si && ci >= cars.length - sel.k;
@@ -280,7 +280,7 @@
     const r = solve(lv, 300000, state);
     if (!r) return tip('No quick hint from here: try undoing a few moves.', true);
     const [a, b, k] = r.path[0];
-    sel = { from: a, k };
+    sel = { from: a, k, hint: b };   // the track the hint means stands out from the others
     render();
     tip(`Hint: move ${k} car${k > 1 ? 's' : ''} from ${place(a)} to ${place(b)}. ${r.par} move${r.par > 1 ? 's' : ''} left from here at best.`);
   }
