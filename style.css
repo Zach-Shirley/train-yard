@@ -15,6 +15,9 @@ button:disabled { opacity: .45; cursor: default; }
 .stats { display: flex; justify-content: center; align-items: center; gap: 6px 26px; font-size: 14px; color: var(--muted); flex-wrap: wrap; }
 .stats b { color: var(--text); font-size: 16px; }
 .stars { color: var(--gold); letter-spacing: 2px; font-size: 16px; }
+/* The trains after this one, small, beside or under it. */
+.then { display: flex; align-items: center; gap: 6px 18px; min-height: 30px; margin-left: 10px; } .then[hidden] { display: none; }
+.then-train { --w: 46px; display: flex; align-items: center; gap: 3px; } .then-train span { font-size: 13px; color: var(--muted); margin-right: 5px; }
 /* The yard fills what is left of the screen. Tracks run off to the right, where the engine comes and goes. */
 .yard { position: relative; flex: 1 1 0; min-height: calc(var(--rows, 3) * 62px); display: flex; flex-direction: column; padding: 12px 0; border-radius: 18px; overflow: hidden; border: 1px solid var(--line);
   background: radial-gradient(circle at 20% 30%, #3b322a 0 1.5px, transparent 2px) 0 0 / 22px 19px, radial-gradient(circle at 70% 60%, #463b32 0 1.2px, transparent 2px) 0 0 / 17px 23px, linear-gradient(#2a231e, #201a16); }
@@ -44,7 +47,7 @@ button:disabled { opacity: .45; cursor: default; }
 .car:focus-visible { outline: 3px solid #fff; outline-offset: 1px; border-radius: 8px; }
 .engine, .leaving { position: absolute; bottom: 13px; left: calc(var(--in, 40px) + var(--at) * (var(--w) + 4px)); pointer-events: none; z-index: 2; }
 .siding > .engine:not(.hooked) { left: auto; right: 34px; }
-.leaving { display: flex; gap: 4px; } .leaving .engine { position: relative; left: 0; bottom: 0; }
+.leaving.train { z-index: 3; } .leaving { display: flex; gap: 4px; } .leaving .engine { position: relative; left: 0; bottom: 0; }
 .order .car { cursor: default; } .order .car:hover svg { filter: none; }
 .order .car.ok::after { content: '✓'; position: absolute; right: -2px; top: -7px; width: 18px; height: 18px; border-radius: 50%; background: var(--good); color: #10301b; font: 800 12px/18px system-ui; text-align: center; }
 .shake { animation: shake .3s; }
@@ -60,7 +63,7 @@ button:disabled { opacity: .45; cursor: default; }
 .modal[hidden] { display: none; }
 .card { width: min(380px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px; text-align: center; }
 .card.wide { width: min(560px, 100%); text-align: left; max-height: 90dvh; overflow: auto; }
-.card h2 { margin: 6px 0; }
+.card h2 { margin: 6px 0; } .card h3 { margin: 16px 0 2px; font-size: 16px; }
 .row { display: flex; gap: 8px; margin-top: 12px; } .row.between { justify-content: space-between; align-items: center; margin: 0; }
 .big-stars { font-size: 40px; color: var(--gold); letter-spacing: 6px; }
 .off { color: #4a3e36; }
@@ -72,6 +75,7 @@ button:disabled { opacity: .45; cursor: default; }
 @media (max-width: 640px) {
   .tip { min-height: 2.8em; } .stats { gap: 4px 16px; }
   .order { flex-direction: column; gap: 8px; padding: 4px 0 2px; } .order-label { max-width: none; } .order-cars { --w: min(84px, calc((100vw - 24px) / var(--long, 4) - 5px)); }
+  .then { margin: 0; justify-content: center; min-height: 26px; } .then-train { --w: min(40px, calc((100vw - 130px) / 6 - 4px)); }
   .yard { --in: 26px; justify-content: center; gap: 8px; } .siding { max-height: 150px; border-radius: 10px; } .siding::before { left: 16px; } .siding .stop { left: 5px; width: 14px; } .siding .name { left: 10px; }
   .siding > .engine:not(.hooked) { right: 6px; } .packed > .engine:not(.hooked) { display: none; }
 }
@@ -80,6 +84,7 @@ button:disabled { opacity: .45; cursor: default; }
   #app { display: grid; grid-template-columns: 1fr 250px; grid-template-rows: auto 1fr auto auto auto; gap: 5px 12px; padding: 6px 12px; min-height: 0; }
   .yard { grid-column: 1; grid-row: 1 / 6; min-height: 0; padding: 4px 0; } .top, .order, .stats, .tip, .controls { grid-column: 2; }
   .top { grid-row: 1; } .order { grid-row: 2; flex-direction: column; justify-content: center; gap: 6px; } .order-label { max-width: none; } .order-cars { --w: calc(250px / var(--long, 4) - 5px); }
+  .then { margin: 0; gap: 4px 10px; min-height: 22px; } .then-train { --w: 28px; } .then-train span { font-size: 12px; margin-right: 2px; }
   .stats { grid-row: 3; font-size: 12px; gap: 2px 10px; } .tip { grid-row: 4; font-size: 13px; min-height: 2.8em; } .controls { grid-row: 5; } .btn { min-height: 42px; font-size: 13px; }
   .siding { padding-bottom: 9px; } .engine, .leaving { bottom: 9px; } .siding::before { bottom: 0; }
 }

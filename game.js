@@ -1,8 +1,9 @@
 // Train Yard: game screen. Rules and solver live in solver.js; levels in levels.js.
 (function () {
-  const { legal, apply, solve } = window.TrainYard;
+  const { legal, play, solve, solved, turn, trainsOf } = window.TrainYard;
   const LEVELS = window.TRAIN_YARD_LEVELS;
   const KEY = 'train-yard:v1';
+  const FIRST_TRAINS = LEVELS.findIndex((l) => l.trains), OPENS_AFTER = 6;   // levels with several trains open early, after level 6
   const COLORS = { R: ['#e0584a', '●'], B: ['#4f8fe0', '■'], G: ['#56b870', '▲'], Y: ['#f0c34a', '◆'], P: ['#a56ad8', '★'], O: ['#ef8a3a', '✚'] };
   const NAMES = { R: 'red', B: 'blue', G: 'green', Y: 'yellow', P: 'purple', O: 'orange' };
   const $ = (id) => document.getElementById(id);
@@ -44,6 +45,7 @@
   }
   const sfxMove = () => blip([140, 95], 0.05, 'square', 0.04);
   const sfxWin = () => blip([523, 659, 784, 1046], 0.11, 'triangle', 0.06);
+  const sfxLeave = () => { blip([415, 415], 0.16, 'triangle', 0.05); blip([523, 523], 0.16, 'triangle', 0.04); };
   const sfxNo = () => blip([110], 0.08, 'sawtooth', 0.03);
 
   const starsFor = (moves, par) => (moves <= par ? 3 : moves <= par + 2 ? 2 : 1);
@@ -88,14 +90,25 @@
       ? `Hooked ${sel.k} car${sel.k > 1 ? 's' : ''}. Tap a green track to push ${sel.k > 1 ? 'them' : 'it'} in, or tap again to let go.`
       : store.level === 0 && !history.length
         ? 'Tap a car to hook it to the engine, then tap the track you want it on.'
-        : 'Fill the Departure track to match the train at the top.');
+        : lv.trains && !history.length
+          ? 'Each train leaves when it is ready. Park the other cars with the next one in mind.'
+          : 'Fill the Departure track to match the train at the top.');
   }
 
   function render(arrive) {
     // Requested train, ticking off cars already in place from the buffer stop.
     const tgt = $('target'); tgt.innerHTML = '';
+    const trains = trainsOf(lv), now = turn(state, lv), target = trains[now];
+    $('orderLabel').textContent = trains.length > 1 ? `Train ${now + 1} of ${trains.length}` : 'Make this train';
+    const then = $('then'); then.innerHTML = ''; then.hidden = trains.length < 2;
+    trains.slice(now + 1).forEach((t) => {
+      const g = document.createElement('div'); g.className = 'then-train';
+      g.innerHTML = '<span>then</span>';
+      [...t].forEach((c) => { const b = carEl(c); b.tabIndex = -1; g.appendChild(b); });
+      then.appendChild(g);
+    });
     let okRun = true;
-    [...lv.target].forEach((c, i) => {
+    [...target].forEach((c, i) => {
       okRun = okRun && state[0][i] === c;
       const b = carEl(c, okRun ? 'ok' : '');
       b.tabIndex = -1;
@@ -119,18 +132,37 @@
       for (let k = cars.length; k < lv.cap[si]; k++) {
         const s = document.createElement('span'); s.className = 'slot';
         // the departure track shows faintly which car belongs in each gap
-        if (si === 0 && lv.target[k]) { s.className = 'slot want'; s.style.setProperty('--c', COLORS[lv.target[k]][0]); s.innerHTML = wagon(lv.target[k]); }
+        if (si === 0 && target[k]) { s.className = 'slot want'; s.style.setProperty('--c', COLORS[target[k]][0]); s.innerHTML = wagon(target[k]); }
         row.appendChild(s);
       }
       if (cars.length === lv.cap[si]) row.className += ' packed';
-      if ((sel ? sel.from : engineAt) === si) { const e = document.createElement('span'); e.className = 'engine' + (sel ? ' hooked' : ''); e.innerHTML = ENGINE; e.style.setProperty('--at', cars.length); row.appendChild(e); }
       row.addEventListener('click', () => tapSiding(si));
       yard.appendChild(row);
     });
     fit();
+    standEngine(arrive);
     if (arrive) shunt(arrive);
+    if (arrive && arrive.left) leave(arrive);
     $('undoBtn').disabled = !history.length;
     $('resetBtn').disabled = !history.length;
+  }
+
+  // The engine waits at the open end of its track, unless it would cover a wagon or a gap that shows what goes there.
+  function standEngine(arrive) {
+    if (!$('yard').clientWidth) return;
+    const rows = $('yard').children, w = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--w')) + 4;
+    const room = (i) => rows[i].clientWidth - 34 - w * (1 + (i === 0 ? Math.max(state[0].length, trainsOf(lv)[turn(state, lv)].length) : state[i].length));
+    let at = sel ? sel.from : engineAt, passing = false;
+    if (!sel && !(arrive && arrive.left) && room(at) < 0) {
+      if (arrive) passing = true;   // it pushes the cars in and drives off again
+      else at = state.map((_, i) => i).sort((a, b) => room(b) - room(a))[0];
+    }
+    if (arrive && arrive.left) return;   // it is pulling the finished train
+    if (!sel && !passing && room(at) < 0) return;
+    const e = document.createElement('span');
+    e.className = 'engine' + (sel || passing ? ' hooked' : '') + (passing ? ' passing' : '');
+    e.innerHTML = ENGINE; e.style.setProperty('--at', state[at].length);
+    rows[at].appendChild(e);
   }
 
   // Cars are as big as the yard allows: every track fits side to side, and all of them fit top to bottom.
@@ -145,7 +177,7 @@
   }
 
   // The engine pulls the cars out to the right, then pushes them in on the other track. Only a picture: the move is already made.
-  function shunt({ from, to, k, cars }) {
+  function shunt({ from, to, k, cars, left }) {
     const rows = $('yard').children, out = rows[from], into = rows[to];
     if (!out || !out.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const w = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--w')) + 4;
@@ -156,10 +188,27 @@
     out.appendChild(ghost);
     const gone = out.clientWidth - state[from].length * w, half = 300;
     ghost.animate([{ transform: 'none' }, { transform: `translateX(${gone}px)` }], { duration: half, easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'forwards' }).onfinish = () => ghost.remove();
+    if (left) return;   // leave() shows these cars instead
     const far = into.clientWidth - (state[to].length - k) * w;
     // only the pictures move: a car can be tapped where it will stand straight away
     const moving = [...into.querySelectorAll('.arrive > *, .engine > *')];
     moving.forEach((m) => m.animate([{ transform: `translateX(${far}px)` }, { transform: 'none' }], { duration: half + 60, delay: half - 40, easing: 'cubic-bezier(.2,.5,.4,1)', fill: 'backwards' }));
+    const passing = into.querySelector('.passing');
+    if (passing) passing.animate([{ transform: 'none' }, { transform: `translateX(${far}px)` }], { duration: 420, delay: half * 2 + 120, easing: 'ease-in', fill: 'forwards' }).onfinish = () => passing.remove();
+  }
+
+  // A finished train rolls away. The next one can be started while it goes.
+  function leave({ left, k }) {
+    const row = $('yard').children[0];
+    if (!row || !row.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const train = document.createElement('span'); train.className = 'leaving train'; train.style.setProperty('--at', 0);
+    [...left].forEach((c) => train.appendChild(carEl(c)));
+    const e = document.createElement('span'); e.className = 'engine'; e.innerHTML = ENGINE; train.appendChild(e);
+    row.appendChild(train);
+    const wide = row.clientWidth;
+    [...train.children].slice(left.length - k).forEach((c) => c.animate([{ transform: `translateX(${wide}px)` }, { transform: 'none' }], { duration: 360, delay: 260, easing: 'cubic-bezier(.2,.5,.4,1)', fill: 'backwards' }));
+    train.animate([{ transform: 'none' }, { transform: `translateX(${wide + 40}px)` }], { duration: 950, delay: 780, easing: 'cubic-bezier(.6,0,.9,.7)', fill: 'forwards' }).onfinish = () => train.remove();
+    row.querySelectorAll('.slot, .siding > .car').forEach((s) => s.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1300 }));
   }
 
   function tapCar(si, ci) {
@@ -190,14 +239,17 @@
       return tip(`No room there: ${place(si)} holds ${lv.cap[si]} cars.`, true);
     }
     history.push(state.slice());
-    state = apply(state, m);
+    const before = turn(state, lv), pushed = state[m[0]].slice(-m[2]);
+    state = play(state, lv, m);
+    const left = turn(state, lv) > before ? trainsOf(lv)[before] : '';
     sel = null;
     sfxMove();
     tip();
     engineAt = si;
-    render({ from: m[0], to: si, k: m[2], cars: state[si].slice(-m[2]) });
+    render({ from: m[0], to: si, k: m[2], cars: pushed, left });
+    if (left) sfxLeave();
     persist();
-    if (state[0] === lv.target) win();
+    if (solved(state, lv)) win();
   }
 
   function win() {
@@ -209,10 +261,11 @@
     winTimer = setTimeout(() => {
       sfxWin();
       $('winStars').innerHTML = starText(stars);
-      $('winTitle').textContent = stars === 3 ? 'Perfect shunting!' : 'Train made up!';
+      $('winTitle').textContent = stars === 3 ? 'Perfect shunting!' : lv.trains ? 'All trains away!' : 'Train made up!';
       $('winText').textContent = n <= lv.par
         ? `${n} moves: exactly par. Nobody can do it in fewer.`
         : `${n} moves. Par is ${lv.par}${stars === 2 ? ', so close.' : '. There is a shorter way.'}`;
+      if (store.level === OPENS_AFTER - 1 && prev === undefined) $('winText').textContent += ' New in the level list: trains in a row!';
       const last = store.level >= LEVELS.length - 1;
       $('nextBtn').textContent = last ? 'All levels' : 'Next level';
       $('winModal').hidden = false;
@@ -224,7 +277,7 @@
   function reset() { if (!history.length || won) return; start(store.level, false); }
   function hint() {
     if (won) return;
-    const r = solve({ ...lv, start: state }, 300000);
+    const r = solve(lv, 300000, state);
     if (!r) return tip('No quick hint from here: try undoing a few moves.', true);
     const [a, b, k] = r.path[0];
     sel = { from: a, k };
@@ -233,17 +286,19 @@
   }
 
   function menu() {
-    const g = $('levelGrid'); g.innerHTML = '';
+    $('levelGrid').innerHTML = ''; $('trainsGrid').innerHTML = '';
+    const opened = (i) => store.best[i] !== undefined, trainsOpen = opened(OPENS_AFTER - 1) || opened(FIRST_TRAINS - 1);
+    $('trainsNote').textContent = trainsOpen ? 'Two or three trains leave one after another. Plan ahead.' : `Finish level ${OPENS_AFTER} to open these.`;
     LEVELS.forEach((l, i) => {
       const b = document.createElement('button');
       const best = store.best[i];
       // Levels unlock one at a time; solved levels stay open for replays.
-      const open = i === 0 || store.best[i - 1] !== undefined || best !== undefined;
+      const open = i === 0 || (i === FIRST_TRAINS && trainsOpen) || store.best[i - 1] !== undefined || best !== undefined;
       b.className = 'cell' + (i === store.level ? ' current' : '');
       b.disabled = !open;
       b.innerHTML = `<b>${i + 1}</b><span>${best === undefined ? (open ? 'par ' + l.par : '🔒') : starText(starsFor(best, l.par))}</span>`;
       b.addEventListener('click', () => { $('menuModal').hidden = true; start(i, true); });
-      g.appendChild(b);
+      $(l.trains ? 'trainsGrid' : 'levelGrid').appendChild(b);
     });
     $('menuModal').hidden = false;
   }

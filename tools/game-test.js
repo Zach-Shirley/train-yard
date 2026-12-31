@@ -27,7 +27,7 @@ function open(disk) {
     setTimeout: (f) => { timers.set(next, f); return next++; }, clearTimeout: (id) => timers.delete(id),
   });
   window.window = window;
-  for (const f of ['solver.js', 'levels.js', 'game.js']) vm.runInContext(read(f), window);
+  for (const f of ['solver.js', 'levels.js', 'levels-trains.js', 'game.js']) vm.runInContext(read(f), window);
   const L = window.TRAIN_YARD_LEVELS;
   const $ = (id) => ids[id];
   return {
@@ -35,9 +35,10 @@ function open(disk) {
     move([a, b, k], cars) { const row = $('yard').children[a]; row.children[cars - k].click(); $('yard').children[b].click(); },
     play(i, count) {
       let s = L[i].start;
-      for (const m of L[i].solution.slice(0, count)) { this.move(m, s[m[0]].length); s = window.TrainYard.apply(s, m); }
+      for (const m of L[i].solution.slice(0, count)) { this.move(m, s[m[0]].length); s = window.TrainYard.play(s, L[i], m); }
     },
-    level(i) { $('menuBtn').click(); $('levelGrid').children[i].click(); },
+    play1: (i, s, m) => window.TrainYard.play(s, L[i], m),
+    level(i) { $('menuBtn').click(); (i < 21 ? $('levelGrid').children[i] : $('trainsGrid').children[i - 21]).click(); },
     key(key, mods) { keydown({ key, ...mods }); },
     moves: () => $('moves').textContent,
     tick() { const due = [...timers.values()]; timers.clear(); due.forEach((f) => f()); },
@@ -82,4 +83,17 @@ assert(g.$('winModal').hidden, 'no old card when the level changes first');
 g = open(disk());
 g.play(0); g.$('menuBtn').click(); g.tick(); g.$('levelGrid').children[1].click();
 assert(g.$('winModal').hidden, 'no old card when it appeared under the level list');
+// Trains in a row: open after level 6, or straight away for anyone who already finished level 21.
+g = open(disk()); g.$('menuBtn').click();
+assert(g.$('trainsGrid').children[0].disabled, 'closed at first');
+for (const n of [5, 20]) { g = open(disk({ best: { [n]: 9 } })); g.$('menuBtn').click(); assert(!g.$('trainsGrid').children[0].disabled && g.$('trainsGrid').children[1].disabled, 'first one opens'); }
+// The train that left stays gone after a reload, undo brings it back, and the level is won at par.
+d = disk({ best: { 5: 9 } }); g = open(d); g.level(21);
+const sol = g.L[21].solution; let at = 0, st = g.L[21].start;
+while (g.$('orderLabel').textContent === 'Train 1 of 2') { const m = sol[at++]; g.move(m, st[m[0]].length); st = g.play1(21, st, m); }
+g = open(d);
+assert.strictEqual(g.$('orderLabel').textContent, 'Train 2 of 2', 'reload keeps the second train');
+g.key('z'); assert.strictEqual(g.$('orderLabel').textContent, 'Train 1 of 2', 'undo brings the train back');
+g.key('r'); g.play(21); g.tick();
+assert(!g.$('winModal').hidden && JSON.parse(d[KEY]).best[21] === g.L[21].par, 'won at par');
 console.log('ok: saves, shortcuts and win card');
